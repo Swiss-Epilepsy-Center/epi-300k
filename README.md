@@ -43,10 +43,16 @@ electrodes with the same name rules used to build the pretraining corpus and rai
 ## Reproducing the paper's numbers
 
 All results in the paper use the frozen embeddings with a linear probe: `StandardScaler` followed by
-`LogisticRegression(C=1.0, max_iter=2000)`, five-fold `StratifiedGroupKFold` grouped by patient, mean
-over five fold seeds. The public tasks use `embed_electrodes` with the shared electrode set of each dataset; the
-internal clinical tasks use `embed_regions`. Paper tables report the mean of three pretraining runs; the released
-checkpoints are run 1 of each model.
+logistic regression (C=1.0, max_iter=2000; cuML `qn` solver, scikit-learn `lbfgs` agrees to about 0.001),
+five-fold `StratifiedGroupKFold` grouped by patient, mean over five fold seeds.
+
+- Public tasks use `embed_electrodes` on each dataset's shared electrode set with `electrode_coords`. Their input
+  is the dataset as distributed (NeuralBench-EEG / TUH caches resampled to 250 Hz), not `load_raw`'s filtering.
+- Internal clinical tasks use `embed_regions` on data prepared with the pretraining preprocessing (`load_raw`,
+  `to_regions`).
+
+Paper tables report the mean of three pretraining runs; the released checkpoints are run 1 of each model, so
+single-task numbers differ slightly from the tables.
 
 ## Tests
 
