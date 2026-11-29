@@ -1,0 +1,5 @@
+LICENCE TO BE DECIDED BY THE SWISS EPILEPSY CENTER BEFORE PUBLIC RELEASE.
+
+epi_eeg/hiera.py is adapted from https://github.com/facebookresearch/hiera,
+Copyright (c) Meta Platforms, Inc. and affiliates, licensed under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). That notice must be kept with the file.

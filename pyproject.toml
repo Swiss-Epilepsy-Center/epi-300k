@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epi-eeg"
+version = "1.0.0"
+description = "EPI-250K and EPI-300K frozen EEG encoders (Swiss Epilepsy Center)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.1", "torchaudio>=2.1", "numpy", "scipy", "mne>=1.6", "safetensors", "huggingface_hub>=0.20"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["epi_eeg"]
+
+[tool.setuptools.package-data]
+epi_eeg = ["standard_1005.json"]
