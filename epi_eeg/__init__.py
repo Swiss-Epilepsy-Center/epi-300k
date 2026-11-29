@@ -6,7 +6,10 @@ MODELS = {"epi-250k": "SwissEpilepsyCenter/EPI-250K", "epi-300k": "SwissEpilepsy
 
 
 def load_model(name="epi-300k", device=None, revision=None):
-    """Download (cached) and load a released model by short name or Hugging Face repo id."""
+    """Load a released model by short name, Hugging Face repo id, or local folder (model.safetensors + config.json)."""
+    import os
+    if os.path.isdir(name):
+        return EPIEncoder.from_files(os.path.join(name, "model.safetensors"), os.path.join(name, "config.json"), device)
     from huggingface_hub import hf_hub_download
     repo = MODELS.get(name.lower(), name)
     w = hf_hub_download(repo, "model.safetensors", revision=revision)
