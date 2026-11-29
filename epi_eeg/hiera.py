@@ -1,6 +1,12 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
-# Hiera backbone adapted from https://github.com/facebookresearch/hiera (Apache License 2.0).
-# Modifications (1-D input, eval-only shims for timm DropPath/Mlp): Swiss Epilepsy Center, 2026.
+# All rights reserved.
+
+# This source code is licensed under the license found in the
+# LICENSE file in the root directory of this source tree.
+# --------------------------------------------------------
+#
+# Source: https://github.com/facebookresearch/hiera (Apache License 2.0).
+# Modified by the Swiss Epilepsy Center, 2026: 1-D input, eval-only replacements for timm DropPath/Mlp.
 """Hiera encoder (eval subset). Parameter names match the released checkpoints."""
 import math
 from functools import partial
