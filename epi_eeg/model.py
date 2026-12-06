@@ -14,7 +14,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from .hiera import Hiera, MaskedAutoencoderHiera
+from .hiera import Hiera
 
 # 19 standard 10-20 electrodes on the unit sphere, used to place the 6 pretraining regions.
 _ELEC_COORDS = torch.tensor([
@@ -55,12 +55,10 @@ class EPIEncoder(nn.Module):
         dim, heads, stages = {"base": (96, 1, (2, 3, 16, 3))}[size]
         unit = patch_len * mu_size
         self.padded_T = ((t_crop + unit - 1) // unit) * unit
-        enc = MaskedAutoencoderHiera(in_chans=1, input_size=(self.padded_T,), patch_kernel=(patch_len,), patch_stride=(patch_len,),
-                                     patch_padding=(0,), embed_dim=dim, num_heads=heads, stages=stages, q_pool=q_pool, q_stride=(2,),
-                                     mask_unit_size=(mu_size,), mask_unit_attn=(True, True, False, False))
-        for attr in ("decoder_embed", "mask_token", "decoder_pos_embed", "decoder_blocks", "decoder_norm", "decoder_pred",
-                     "multi_scale_fusion_heads", "encoder_norm"):
-            if hasattr(enc, attr): delattr(enc, attr)
+        enc = Hiera(in_chans=1, input_size=(self.padded_T,), patch_kernel=(patch_len,), patch_stride=(patch_len,),
+                    patch_padding=(0,), embed_dim=dim, num_heads=heads, stages=stages, q_pool=q_pool, q_stride=(2,),
+                    mask_unit_size=(mu_size,), mask_unit_attn=(True, True, False, False))
+        del enc.norm, enc.head                                             # classification head unused
         self.final_dim = enc.blocks[-1].dim_out
         enc.final_norm = nn.LayerNorm(self.final_dim, eps=1e-6)
         self.target_encoder = enc
