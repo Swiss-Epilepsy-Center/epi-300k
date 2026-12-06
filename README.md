@@ -1,93 +1,146 @@
 # EPI-250K and EPI-300K
 
-Frozen EEG encoders from the Swiss Epilepsy Center (Klinik Lengg, Zurich), released with the paper
-*An EEG foundation model trained on 250,000 hours of clinical recordings from a single epilepsy center*.
+Code for the EEG encoders of *An EEG foundation model trained on 250,000 hours of clinical recordings from a single
+epilepsy center*: inference, and the evaluation that produced the paper's benchmark tables. Weights:
+[`SwissEpilepsyCenter/EPI-250K`](https://huggingface.co/SwissEpilepsyCenter/EPI-250K) and
+[`SwissEpilepsyCenter/EPI-300K`](https://huggingface.co/SwissEpilepsyCenter/EPI-300K).
 
-| Model | Pretraining data | Hugging Face |
-|---|---|---|
-| EPI-250K | 251,947 recording-hours of clinical EEG, 8,352 patients | [`SwissEpilepsyCenter/EPI-250K`](https://huggingface.co/SwissEpilepsyCenter/EPI-250K) |
-| EPI-300K | the same corpus plus 50,000 hours of generated paroxysmal EEG | [`SwissEpilepsyCenter/EPI-300K`](https://huggingface.co/SwissEpilepsyCenter/EPI-300K) |
-
-Both are 50.5M-parameter 1-D Hiera encoders that embed each EEG channel independently, place it with a
-continuous encoding of its scalp coordinate, and average the channels into one 768-d vector per window.
-They accept any monopolar electrode set without retraining.
-
-## Install
+## Inference
 
 ```bash
 pip install git+https://github.com/Swiss-Epilepsy-Center/epi-300k
 ```
 
-## Use
-
 ```python
 from epi_eeg import load_model, load_raw, to_regions, electrode_coords, windows
 
-model = load_model("epi-300k")                      # or "epi-250k"
-data, names = load_raw("recording.edf")             # band-pass 1-100 Hz, 50/100 Hz notch, 250 Hz (line_freq=60 for US data)
+model = load_model("epi-300k")                      # or "epi-250k"; downloads the weights on first use
+data, names = load_raw("recording.edf")             # any MNE format; band-pass 1-100 Hz, 50/100 Hz notch, 250 Hz
 
-# six regional averages, as in pretraining
+# six regional averages (frontal, central, left temporal, right temporal, parietal, occipital), as in pretraining
 Z = model.embed_regions(windows(to_regions(data, names)))           # (n_windows, 768)
 
-# or each electrode at its own 10-05 position
-coords = electrode_coords(names)
-Z = model.embed_electrodes(windows(data), coords)                   # drop rows of coords that are all zero first
+# or each electrode at its own 10-05 position, as in the public benchmark
+coords = electrode_coords(names)                                    # unknown names get all-zero rows: drop them
+Z = model.embed_electrodes(windows(data), coords)                   # (n_windows, 768)
 ```
 
-Input is volts at 250 Hz. Windows of 30 s match pretraining; shorter windows are zero-padded and pooled over
-their real part only. Each channel is z-scored inside the model.
-
-Region order is Frontal, Central, Temporal-Left, Temporal-Right, Parietal, Occipital. `to_regions` assigns
-electrodes with the same name rules used to build the pretraining corpus and raises if a region is empty.
-
-Whole recordings from the command line:
+Input is volts at 250 Hz in 30 s windows (shorter windows are zero-padded and pooled over their real part). Use
+`load_raw(path, line_freq=60)` for 60 Hz mains. From the command line:
 
 ```bash
-python examples/embed_recording.py recording.edf --model epi-300k --out embeddings.npy   # add --electrodes for per-electrode mode
+python examples/embed_recording.py recording.edf --model epi-300k --out embeddings.npy   # --electrodes for per-electrode mode
 ```
 
-Inference runs at about 100 windows/s on one RTX 4090 and 25 windows/s on 8 CPU cores (fp32, region mode): a
-24-hour recording takes about 30 s on a GPU and 2 min on a CPU, with under 1 GB of GPU memory.
+## Replicating the benchmark
 
-## What to expect
-
-Frozen embeddings with a logistic-regression probe, patient-grouped five-fold cross-validation; means over three
-pretraining runs. Per-task tables are in the model cards and the paper.
-
-| | EPI-250K | EPI-300K | REVE |
-|---|:-:|:-:|:-:|
-| 21 public tasks, mean balanced accuracy | 0.531 | **0.533** | 0.528 |
-| 9 held-out clinical tasks, balanced accuracy / AUROC | 0.719 / .879 | **0.726 / .884** | 0.692 / .859 |
-| Seizure, TUSZ (balanced accuracy / AUROC) | 0.614 / .659 | **0.652 / .712** | 0.627 / .682 |
-| Accuracy retained with 1 electrode | **93.0%** | 92.5% | 90.1% |
-
-## Reproducing the paper's numbers
-
-All results in the paper use the frozen embeddings with a linear probe: `StandardScaler` followed by
-logistic regression (C=1.0, max_iter=2000; cuML `qn` solver, scikit-learn `lbfgs` agrees to about 0.001),
-five-fold `StratifiedGroupKFold` grouped by patient, mean over five fold seeds.
-
-- Public tasks use `embed_electrodes` on each dataset's shared electrode set with `electrode_coords`. Their input
-  is the dataset as distributed (NeuralBench-EEG / TUH caches resampled to 250 Hz), not `load_raw`'s filtering.
-- Internal clinical tasks use `embed_regions` on data prepared with the pretraining preprocessing (`load_raw`,
-  `to_regions`).
-
-Paper tables report the mean of three pretraining runs; the released checkpoints are run 1 of each model, so
-single-task numbers differ slightly from the tables.
-
-## Tests
+Run from a clone:
 
 ```bash
-pip install -e ".[test]" && pytest tests
+git clone https://github.com/Swiss-Epilepsy-Center/epi-300k && cd epi-300k
+pip install -e ".[eval]"
 ```
 
-The golden test checks embeddings against values computed with the original training code.
+The pipeline has three steps: download the 21 public datasets, convert each into one cached task file, and run
+every model over the cache. `evaluation/` contains the code that produced the paper's tables, with cluster paths
+turned into arguments.
 
-## Scope
+### 1. Datasets
 
-Research use. The models are not medical devices and have not been validated for clinical decision making.
-The pretraining corpus is private patient data and is not released, so pretraining cannot be reproduced from this
-repository.
+Sixteen tasks come from [NeuralBench-EEG v1.0](https://github.com/facebookresearch/neuroai) and are fetched and
+segmented with its own extraction registry; five are Temple University Hospital (TUH) corpora converted by our
+scripts.
+
+| Task | Classes | Window | Dataset | Source |
+|---|---|---|---|---|
+| parkinsons | Parkinson disease vs control | 5 s | Singh et al. 2021 | [HF jalauer/Singh2021Timing](https://huggingface.co/datasets/jalauer/Singh2021Timing) |
+| dementia | Alzheimer / frontotemporal / control | 5 s | Miltiadous et al. 2023 | [OpenNeuro ds004504](https://openneuro.org/datasets/ds004504/) |
+| schizophrenia | patient vs control | 5 s | Albrecht et al. 2019 | [HF jalauer/Albrecht2019](https://huggingface.co/datasets/jalauer/Albrecht2019) |
+| depression | patient vs control | 5 s | Mumtaz et al. 2018 | [figshare 4244171](https://figshare.com/articles/dataset/EEG_Data_New/4244171) |
+| mental_arith | arithmetic vs rest | 5 s | Zyma et al. 2019 | [PhysioNet eegmat](https://physionet.org/content/eegmat/1.0.0/) |
+| mental_workload | 3 MATB difficulty levels | 5 s | Hinss et al. 2023 | [Zenodo 7413650](https://zenodo.org/records/7413650) |
+| n170, n2pc, n400, mmn, lrp | target vs non-target | 1 s | ERP CORE, Kappenman et al. 2021 | MOABB `ErpCore2021_*`, [doi:10.1016/j.neuroimage.2020.117465](https://doi.org/10.1016/j.neuroimage.2020.117465) |
+| p3 | target vs non-target | 1 s | Schreuder et al. 2010 | MOABB `BNCI2015_009`, [doi:10.1371/journal.pone.0009813](https://doi.org/10.1371/journal.pone.0009813) |
+| mental_imagery | 5 imagery tasks | 4 s (3-7 s after cue) | Scherer et al. 2015 | MOABB `BNCI2015_004`, [doi:10.1371/journal.pone.0123727](https://doi.org/10.1371/journal.pone.0123727) |
+| motor_exec | 16 movements | 3 s | Srisrisawang et al. 2024 | MOABB `BNCI2025_001`, [doi:10.1088/1741-2552/ada0ea](https://doi.org/10.1088/1741-2552/ada0ea) |
+| cvep | 20 targets | 3 s | Thielen et al. 2021 | MOABB `Thielen2021`, [data](https://public.data.ru.nl/dcc/DSC_2018.00122_448_v3) |
+| ssvep | 40 targets | 4 s | Wang et al. 2017 | MOABB `Wang2016`, [Zenodo 14865172](https://zenodo.org/records/14865172) |
+| tuab | normal vs abnormal | 10 s | TUH Abnormal EEG Corpus (eval split) | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
+| tuev | 6 event classes | 5 s | TUH EEG Events Corpus (eval split) | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
+| tuar | artifact classes | 5 s | TUH EEG Artifact Corpus | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
+| tusl | slowing vs background | 10 s | TUH EEG Slowing Corpus | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
+| tusz | seizure vs background | 12 s | TUH EEG Seizure Corpus v2.0.6 | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
+
+**NeuralBench tasks.** Install NeuralBench and its fetchers (`pip install neuralbench`, plus `neuralfetch` from
+[facebookresearch/neuroai](https://github.com/facebookresearch/neuroai)); the studies download themselves into its
+`DATA_DIR` on first use. Then, for each task:
+
+```bash
+python -m evaluation.data.neuralbench --task parkinsons --out cache/parkinsons.npz
+```
+
+Signals are band-passed 0.1-75 Hz, notch-filtered at 50 and 60 Hz, resampled to 250 Hz, robust-scaled and clipped
+at 20 by NeuralBench's `EegExtractor`; windows, labels and subjects follow the task table in
+`evaluation/data/neuralbench.py`, capped at 5,000 windows per task (seed 42).
+
+**TUH tasks.** Request access at NEDC (free registration), download TUAB, TUEV, TUAR and TUSL, and arrange them as
+
+```
+<tuh>/tuab/eval/{normal,abnormal}/01_tcp_ar/*.edf
+<tuh>/tuev/eval/<subject>/*.edf + .rec
+<tuh>/tuar/*.edf + .csv              (all recordings of edf/01_tcp_ar in one folder)
+<tuh>/tusl/<subject>/<session>/01_tcp_ar/*.edf + .tse
+```
+
+then
+
+```bash
+python -m evaluation.data.tuh --raw <tuh> --out cache
+python -m evaluation.data.tusz --raw <tusz v2.0.6>/edf --out cache/tusz.npz
+```
+
+The 19 referential 10-20 channels are taken, resampled (250 Hz; TUSL 256 Hz), high-passed at 0.5 Hz and z-scored
+per window; tasks are capped at 5,000 windows (seed 42). TUSZ windows recordings into 12 s clips and balances
+seizure and background (2,500 each).
+
+**Cache format.** Every task is one `cache/<task>.npz` with `X` (windows, channels, samples; float16), `y` (labels),
+`groups` (subject id, the cross-validation grouping key), `ch_names`, `coords` (unit-sphere standard_1005
+positions), `sf` and `default_len`. Any dataset saved in this format can be added to the benchmark.
+
+### 2. Run
+
+```bash
+python -m evaluation.benchmark --model ci --weights epi-250k --cache cache --out results/mt_epi250k_s1.json
+python -m evaluation.benchmark --model ci --weights epi-300k --cache cache --out results/mt_epi300k_s1.json
+for m in reve biot eegpt labram cbramod; do python -m evaluation.benchmark --model $m --cache cache --out results/mt_$m.json; done
+SC=results python -m evaluation.tables          # Table 2 and the synthetic-data ablation
+```
+
+For every task this fits a frozen probe on the full electrode set, repeats it with 16, 8, 4, 2 and 1 randomly
+chosen electrodes (five draws) and with 1, 2, 5 and 10 s centre crops. The probe is `StandardScaler` + logistic
+regression (C=1, max_iter=2000; cuML `qn` on GPU if installed, otherwise scikit-learn `lbfgs`), five-fold
+`StratifiedGroupKFold` grouped by subject, repeated over five fold seeds; it reports balanced accuracy and macro
+one-vs-rest AUROC and AUPRC. EPI and REVE use the electrodes both can place; the other models use every electrode
+their own vocabulary resolves. Comparator weights are downloaded from the Hugging Face Hub at the revisions used in
+the paper, pinned in `evaluation/adapters.py`.
+
+`results/` already contains the paper's result files (three pretraining runs of EPI-250K, EPI-300K and the
+oversampling arm, and every comparator), so `SC=results python -m evaluation.tables` prints the paper's tables
+directly; runs of the released checkpoints (run 1) can be compared against them task by task.
+
+### 3. Further analyses
+
+- `evaluation/identity.py`: patient-identity audit with [FMScope](https://github.com/Jimmy110101013/fmscope)
+  (clone it onto `PYTHONPATH`), on the same cache.
+- `evaluation/internal.py`: protocol of the nine internal clinical tasks; these recordings are patient data and
+  are not released.
+- BENDR, EEG-DINO and NeuroLM (fixed 19-channel montage) need their official releases in `EPI_EXTRA_WEIGHTS`
+  (layout in `evaluation/adapters.py`).
+
+Third-party model code used for the comparators is in `evaluation/vendor/` with its licences in
+`evaluation/vendor/NOTICE`; the Hiera backbone in `epi_eeg/hiera.py` is adapted from
+[facebookresearch/hiera](https://github.com/facebookresearch/hiera) (Apache License 2.0, `LICENSE-APACHE-2.0`).
+The optimized training kernels are released as [hiera-optim](https://pypi.org/project/hiera-optim/).
 
 ## Citation
 
@@ -99,10 +152,3 @@ repository.
   year    = {2026}
 }
 ```
-
-## Licence
-
-Code: see `LICENSE`. The Hiera backbone in `epi_eeg/hiera.py` is adapted from
-[facebookresearch/hiera](https://github.com/facebookresearch/hiera) under the Apache License 2.0.
-Weights: see the model cards on Hugging Face. The optimized training kernels are released separately as
-[hiera-optim](https://pypi.org/project/hiera-optim/).
