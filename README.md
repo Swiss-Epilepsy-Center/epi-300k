@@ -122,7 +122,9 @@ regression (C=1, max_iter=2000; cuML `qn` on GPU if installed, otherwise scikit-
 `StratifiedGroupKFold` grouped by subject, repeated over five fold seeds; it reports balanced accuracy and macro
 one-vs-rest AUROC and AUPRC. EPI and REVE use the electrodes both can place; the other models use every electrode
 their own vocabulary resolves. Comparator weights are downloaded from the Hugging Face Hub at the revisions used in
-the paper, pinned in `evaluation/adapters.py`.
+the paper, pinned in `evaluation/adapters.py`. BIOT's checkpoint has an 18-entry channel-token table and the evaluated model 19
+slots, so, as in the paper, its channel tokens are randomly initialized (seeded here); BIOT scores therefore move
+by about 0.01-0.02 between initializations and are not reproduced exactly.
 
 `results/` already contains the paper's result files (three pretraining runs of EPI-250K, EPI-300K and the
 oversampling arm, and every comparator), so `SC=results python -m evaluation.tables` prints the paper's tables

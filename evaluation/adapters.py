@@ -165,6 +165,7 @@ class CompetitorAdapter(Adapter):
         self.kind = kind; self.name = name or kind; self.vocab = None
         if kind == "biot":
             from .vendor.biot.model import BIOTEncoder
+            torch.manual_seed(0)   # checkpoint has 18 channel tokens, the model 19: channel_tokens stays at random init
             m = BIOTEncoder(emb_size=256, heads=8, depth=4, n_channels=19, n_fft=200, hop_length=100)
             _load_comp_ckpt(m, _hub_file("biot"), prefix="encoder.")
             self.sf, self.dim = 200, 256
