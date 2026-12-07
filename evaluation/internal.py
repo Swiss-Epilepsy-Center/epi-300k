@@ -9,7 +9,7 @@ Data layout: <root>/<super>/<class>/{data.npy, pid.npy, meta.json}
       data.npy (n, 8, 7500) float32 = 6 regional + EOG + ECG channels x 30 s @250 Hz (raw headerless,
                shape/dtype in meta.json); pid.npy (n,) patient id = CV grouping key
 
-Verbatim from epi_paper/internal_validation/internal_eval.py; the encoder goes through epi_eeg.
+Unchanged from the script used for the paper; the encoder goes through epi_eeg.
 """
 import os, json, argparse, time, numpy as np, warnings; warnings.filterwarnings('ignore')
 from .probe import probe

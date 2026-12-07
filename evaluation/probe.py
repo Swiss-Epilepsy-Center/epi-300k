@@ -1,5 +1,5 @@
 """Frozen linear probe used for every result in the paper (public and internal benchmarks).
-Verbatim from the evaluation code that produced the paper's tables (epi_paper/code/nb_eval.py)."""
+Unchanged from the evaluation code that produced the paper's tables."""
 import numpy as np
 
 

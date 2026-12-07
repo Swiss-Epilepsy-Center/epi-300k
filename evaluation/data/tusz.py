@@ -7,7 +7,7 @@ channels (EEG FP1-REF ...), NOT the TCP bipolar montage -> compatible with our g
 PE and REVE. Subject groups = TUH patient id. Direct to cache250 (no _cache round-trip).
 
   python -m evaluation.data.tusz --raw <tusz v2.0.6 edf dir> --out <cache dir>/tusz.npz
-Verbatim from archive/code/nb_tusz_extract.py (paths made arguments).
+Unchanged from the extraction used for the paper (paths made arguments).
 """
 import os, glob, argparse, numpy as np, mne
 mne.set_log_level("ERROR")
@@ -40,7 +40,7 @@ TARGET_PER_CLASS = 2500                      # balanced binary; stop once both r
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--raw", required=True, help="TUSZ v2.0.6 edf/ tree"); ap.add_argument("--seg", type=int, default=12); ap.add_argument("--out", required=True)
-    a = ap.parse_args(); seg = a.seg; T = SF * seg; out = a.out; ROOT = a.raw
+    a = ap.parse_args(); seg = a.seg; T = SF * seg; out = a.out; ROOT = a.raw; SEG = seg   # seg is reused in the loop
     edfs = sorted(glob.glob(f"{ROOT}/**/*.edf", recursive=True))
     print("found", len(edfs), "edf", flush=True)
     rng = np.random.default_rng(0); rng.shuffle(edfs)        # patient-mixed order
@@ -81,8 +81,8 @@ def main():
     g = np.array(sz_grp[:nb] + [bk_grp[i] for i in bi], dtype=np.int64)
     coords = get_coords(CH19)
     np.savez(out, X=X, y=y, groups=g, coords=coords.astype(np.float32), ch_names=np.array(CH19),
-             sf=np.int64(SF), default_len=np.float32(seg))
-    print("SAVED", out, X.shape, "seg", seg, "cls", np.bincount(y).tolist(), "subj", len(np.unique(g)), flush=True)
+             sf=np.int64(SF), default_len=np.float32(SEG))
+    print("SAVED", out, X.shape, "seg", SEG, "cls", np.bincount(y).tolist(), "subj", len(np.unique(g)), flush=True)
 
 if __name__ == "__main__":
     main()

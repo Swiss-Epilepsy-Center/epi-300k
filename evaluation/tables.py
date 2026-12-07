@@ -1,17 +1,17 @@
 """Paper Table 2 (upper block) and the three-arm ablation table from benchmark result files.
-Verbatim from epi_paper/code/make_master_tables.py.  Usage: SC=<results dir> python -m evaluation.tables
+Unchanged from the script that built the paper tables.  Usage: SC=<results dir> python -m evaluation.tables
 
 Build the master 21-task model table + the Table-4 three-arm ablation from mt_*.json.
 
-Sources (all produced by nb_benchmark.py UNMODIFIED, 5 probe seeds, identical pipeline):
-    mt_epi300k_s{1,2,3}.json   ci-base-clinical-syn-s*      EPI-300K   (3 pretraining seeds)
-    mt_epi250k_s{1,2,3}.json   ci-base-clinical-s*          EPI-250K   (3 pretraining seeds)
-    mt_over_s{1,2,3}.json      ci-base-clinical-realseiz-s* oversample (3 pretraining seeds)
+Sources (all produced by evaluation.benchmark, 5 probe seeds, identical pipeline):
+    mt_epi300k_s{1,2,3}.json   EPI-300K   (3 pretraining seeds)
+    mt_epi250k_s{1,2,3}.json   EPI-250K   (3 pretraining seeds)
+    mt_over_s{1,2,3}.json      oversampling arm (3 pretraining seeds)
     mt_{reve,biot,eegpt,labram,cbramod,eeg_dino,neurolm,bendr}.json    released checkpoints
 
-Cells are "bAcc / AUROC". A model that cannot run a dataset is "--" (nb_benchmark marks
+Cells are "bAcc / AUROC". A model that cannot run a dataset is "--" (the benchmark marks
 incompatible when fewer than 8 channels of its montage resolve). No zero-padding, no
-interpolation -- matches submission.md and supplement.md.
+interpolation.
 
 Two average rows, because they are NOT cross-comparable:
     avg-21  over the 7 montage-flexible models (all 21 tasks)
@@ -168,5 +168,26 @@ def main():
         print()
 
 
+def retention():
+    """Supplement S17 electrode-dropout table: mean balanced accuracy with K random electrodes divided by mean
+    full-montage balanced accuracy, over the tasks that have K < electrodes (ratio of means), averaged over runs."""
+    print("\nELECTRODE DROPOUT  % of full-montage balanced accuracy retained (ratio of task means)")
+    print(f'{"model":10s}' + "".join(f"{k:>8s}" for k in ("8", "4", "2", "1")))
+    for m in FLEX:
+        ds = seeds(SEEDED[m]) if m in SEEDED else [d for d in [load(SINGLE[m])] if d]
+        if not ds: continue
+        row = f"{m:10s}"
+        for K in ("8", "4", "2", "1"):
+            per = []
+            for d in ds:
+                ts = [t for t, v in d.items() if isinstance(v, dict) and not v.get("incompatible")
+                      and K in {str(k) for k in v.get("dropout", {})}]
+                if ts:
+                    per.append(st.mean(d[t]["dropout"][K] for t in ts) / st.mean(d[t]["full"] for t in ts))
+            row += (f"{100 * st.mean(per):8.1f}" if per else f'{"--":>8}')
+        print(row)
+
+
 if __name__ == "__main__":
     main()
+    retention()

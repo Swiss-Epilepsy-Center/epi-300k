@@ -1,8 +1,8 @@
 """Five Temple University Hospital (TUH) tasks -> standardized benchmark cache.
 
-Step 1 (load_*): verbatim from the loaders that built the paper's TUH caches (benchmarks/benchmark.py):
+Step 1 (load_*): unchanged from the loaders that built the paper's TUH caches:
 19 referential 10-20 channels, MNE resample, 0.5 Hz high-pass, per-window z-score, float16, eval split.
-Step 2 (convert_one): verbatim from archive/code/nb_tuh_convert.py: subsample to <=5000 windows (rng 42),
+Step 2 (convert_one): unchanged conversion step: subsample to <=5000 windows (rng 42),
 attach standard_1005 coordinates. TUSZ is built separately by tusz.py.
 
   python -m evaluation.data.tuh --raw <dir with tuab/ tuev/ tuar/ tusl/> --out <cache dir>
@@ -392,7 +392,7 @@ def convert_one(src, dst_path, sf, dl):
           "subj", len(np.unique(g)), flush=True); return True
 
 
-# (loader, kwargs, dst name, native sf, default window seconds) -- as in regenerate_cache.py + nb_tuh_convert.py
+# (loader, kwargs, dst name, native sf, default window seconds) -- as used for the paper
 SRCS = [("load_tuab", dict(sfreq=250, seg_sec=10), "tuab_250hz_10s", "tuab", 250, 10.0),
         ("load_tuar", dict(sfreq=250, seg_sec=5), "tuar_250hz_5s", "tuar", 250, 5.0),
         ("load_tuev", dict(sfreq=250, seg_sec=5), "tuev_250hz_5s", "tuev", 250, 5.0),

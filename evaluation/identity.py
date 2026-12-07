@@ -5,7 +5,7 @@ benchmark cache, same electrode set as the main benchmark.
   git clone https://github.com/Jimmy110101013/fmscope && export PYTHONPATH=$PYTHONPATH:$PWD/fmscope
   python -m evaluation.identity --cache <cache dir> --only tusz,mental_arith,depression --models ci,reve
 
-Verbatim from epi_paper/code/nb_fmscope.py; the EPI extractor goes through epi_eeg.
+Unchanged from the audit script used for the paper; the EPI extractor goes through epi_eeg.
 """
 import argparse, json
 from pathlib import Path

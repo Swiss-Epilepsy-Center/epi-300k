@@ -1,8 +1,7 @@
 """Model adapters for the public benchmark: every model reads the same standardized cache
 (X (N,C,T) at sf, coords, ch_names) and does its own input transform.
 
-Verbatim from the evaluation code behind the paper (epi_paper/code/nb_models.py, nb_eval.py,
-nb_extra_models.py) with three changes: weights are downloaded from the Hugging Face Hub at the
+Unchanged from the evaluation code behind the paper, with three changes: weights are downloaded from the Hugging Face Hub at the
 exact revisions used (identical sha256 to the files we ran); EPI models load through epi_eeg
 (embeddings verified equal to the training class to <1e-6); fine-tuning hooks and experimental
 readouts not used in the paper are removed.
@@ -238,9 +237,11 @@ class CompetitorAdapter(Adapter):
 
 # ── BENDR / EEG-DINO / NeuroLM (fixed 19-channel montage; supplement only) ─────────
 # Their code has no licence (BENDR, EEG-DINO) or ships with its own repository, so it is not
-# vendored: set EPI_EXTRA_WEIGHTS to a directory holding the official releases, laid out as
-#   bendr/bendr_full.bin + bendr_code/ (github.com/SPOClab-ca/BENDR), eeg-dino/ (huggingface.co/eegdino/EEG-DINO),
-#   neurolm/ (github.com/935963004/NeuroLM with checkpoints/VQ.pt).
+# vendored: set EPI_EXTRA_WEIGHTS to a directory laid out as
+#   bendr/bendr_full.bin       BENDR weights (github.com/SPOClab-ca/BENDR releases)
+#   bendr_code/                baseline/bendr of EEG-FM-Bench (github.com/xw1216/EEG-FM-Bench)
+#   eeg-dino/                  huggingface.co/eegdino/EEG-DINO (models/ + pre-trained-models/model_EEG_DINO_S.pt)
+#   neurolm/                   github.com/935963004/NeuroLM with checkpoints/VQ.pt
 _W = Path(os.environ.get("EPI_EXTRA_WEIGHTS", "competitor_weights"))
 CH19 = ['Fp1','Fp2','F3','F4','C3','C4','P3','P4','O1','O2','F7','F8','T3','T4','T5','T6','Fz','Cz','Pz']
 _CH19U = [c.upper() for c in CH19]

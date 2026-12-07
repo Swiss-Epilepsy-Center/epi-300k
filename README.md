@@ -75,7 +75,8 @@ scripts.
 (later versions change the recordings of some studies):
 
 ```bash
-pip install "neuralbench==0.2.2" "neuralset==0.2.2" "neuralfetch==0.2.2"
+pip install "neuralbench==0.2.2" "neuralset==0.2.2" "neuralfetch[quickstart]==0.2.2" "neuraltrain==0.2.2" \
+            "moabb==1.5.0" "mne<1.14" huggingface_hub openpyxl
 python -m evaluation.data.neuralbench --task parkinsons --download --out cache/parkinsons.npz   # once per task
 ```
 

@@ -1,5 +1,5 @@
 """Sixteen NeuralBench-EEG v1.0 tasks -> standardized benchmark cache (one npz per task).
-Verbatim from archive/code/nb_extract.py (plus --download). Requires neuralbench, neuralset and neuralfetch 0.2.2,
+Unchanged from the extraction used for the paper (plus --download). Requires neuralbench, neuralset and neuralfetch 0.2.2,
 the versions the paper's cache was built with (later versions change some studies' recordings).
 
   python -m evaluation.data.neuralbench --task parkinsons --download --out <cache dir>/parkinsons.npz
@@ -62,7 +62,8 @@ def main():
     st = ns.Study(name=t["study"], path=cm.DATA_DIR)
     if a.download:
         import os, shutil
-        st.download()
+        try: st.download()
+        except FileNotFoundError as e: print("download finalize:", e, flush=True)   # 0.2.2 fails moving temp/ -> download/
         tmp, dl = os.path.join(cm.DATA_DIR, t["study"], "temp"), os.path.join(cm.DATA_DIR, t["study"], "download")
         if os.path.isdir(tmp):                               # neuralfetch 0.2.2 can leave finished files in temp/
             os.makedirs(dl, exist_ok=True)

@@ -3,8 +3,7 @@ probe (patient-grouped 5-fold x 5 seeds), electrode dropout (16/8/4/2/1 random e
 window-length sweep (1/2/5/10 s centre crops). Electrode set per task: the channels both EPI and REVE can
 place (comparable rows); other comparators use every electrode their own vocabulary resolves.
 
-Verbatim from epi_paper/code/nb_benchmark.py (the script behind the paper's tables, run with --seeds 5),
-restricted to the frozen-probe path.
+Unchanged from the script behind the paper's tables (run with --seeds 5), restricted to the frozen-probe path.
 
   python -m evaluation.benchmark --model ci --weights epi-300k --cache <cache dir> --out epi300k.json
   python -m evaluation.benchmark --model reve --cache <cache dir> --out reve.json
