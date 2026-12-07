@@ -67,7 +67,7 @@ scripts.
 | ssvep | 40 targets | 4 s | Wang et al. 2017 | MOABB `Wang2016`, [Zenodo 14865172](https://zenodo.org/records/14865172) |
 | tuab | normal vs abnormal | 10 s | TUH Abnormal EEG Corpus (eval split) | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
 | tuev | 6 event classes | 5 s | TUH EEG Events Corpus (eval split) | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
-| tuar | artifact classes | 5 s | TUH EEG Artifact Corpus | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
+| tuar | artifact type | 5 s | TUH EEG Artifact Corpus | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
 | tusl | slowing vs background | 10 s | TUH EEG Slowing Corpus | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
 | tusz | seizure vs background | 12 s | TUH EEG Seizure Corpus v2.0.6 | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
 
@@ -113,10 +113,11 @@ positions), `sf` and `default_len`. Any dataset saved in this format can be adde
 ### 2. Run
 
 ```bash
-python -m evaluation.benchmark --model ci --weights epi-250k --cache cache --out results/mt_epi250k_s1.json
-python -m evaluation.benchmark --model ci --weights epi-300k --cache cache --out results/mt_epi300k_s1.json
-for m in reve biot eegpt labram cbramod; do python -m evaluation.benchmark --model $m --cache cache --out results/mt_$m.json; done
-SC=results python -m evaluation.tables          # Table 2 and the synthetic-data ablation
+mkdir -p runs
+python -m evaluation.benchmark --model ci --weights epi-250k --cache cache --out runs/mt_epi250k_s1.json
+python -m evaluation.benchmark --model ci --weights epi-300k --cache cache --out runs/mt_epi300k_s1.json
+for m in reve biot eegpt labram cbramod; do python -m evaluation.benchmark --model $m --cache cache --out runs/mt_$m.json; done
+SC=runs python -m evaluation.tables             # Table 2 from your runs (missing models shown as --)
 ```
 
 For every task this fits a frozen probe on the full electrode set, repeats it with 16, 8, 4, 2 and 1 randomly
