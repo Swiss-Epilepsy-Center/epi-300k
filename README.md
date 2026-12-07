@@ -53,7 +53,7 @@ scripts.
 
 | Task | Classes | Window | Dataset | Source |
 |---|---|---|---|---|
-| parkinsons | Parkinson disease vs control | 5 s | Singh et al. 2021 | [HF jalauer/Singh2021Timing](https://huggingface.co/datasets/jalauer/Singh2021Timing) |
+| parkinsons | Parkinson disease vs control | 5 s | Singh et al. 2021 | [HF jalauer/Singh2021](https://huggingface.co/datasets/jalauer/Singh2021) |
 | dementia | Alzheimer / frontotemporal / control | 5 s | Miltiadous et al. 2023 | [OpenNeuro ds004504](https://openneuro.org/datasets/ds004504/) |
 | schizophrenia | patient vs control | 5 s | Albrecht et al. 2019 | [HF jalauer/Albrecht2019](https://huggingface.co/datasets/jalauer/Albrecht2019) |
 | depression | patient vs control | 5 s | Mumtaz et al. 2018 | [figshare 4244171](https://figshare.com/articles/dataset/EEG_Data_New/4244171) |
@@ -81,6 +81,13 @@ python -m evaluation.data.neuralbench --task parkinsons --download --out cache/p
 ```
 
 Studies are downloaded into NeuralBench's `DATA_DIR` (set in `~/.neuralbench/config.json` or `NEURALBENCH_CONFIG`).
+The Parkinson dataset has since been renamed on the Hub (`jalauer/Singh2021Timing` -> `jalauer/Singh2021`), so download it
+yourself and run that task without `--download`:
+
+```bash
+hf download jalauer/Singh2021 --repo-type dataset --local-dir <DATA_DIR>/Singh2021Timing/download
+python -m evaluation.data.neuralbench --task parkinsons --out cache/parkinsons.npz
+```
 Signals are band-passed 0.1-75 Hz, notch-filtered at 50 and 60 Hz, resampled to 250 Hz, robust-scaled and clipped
 at 20 by NeuralBench's `EegExtractor`; windows, labels and subjects follow the task table in
 `evaluation/data/neuralbench.py`, capped at 5,000 windows per task (seed 42).
