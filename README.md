@@ -83,20 +83,23 @@ Signals are band-passed 0.1-75 Hz, notch-filtered at 50 and 60 Hz, resampled to 
 at 20 by NeuralBench's `EegExtractor`; windows, labels and subjects follow the task table in
 `evaluation/data/neuralbench.py`, capped at 5,000 windows per task (seed 42).
 
-**TUH tasks.** Request access at NEDC (free registration), download TUAB, TUEV, TUAR and TUSL, and arrange them as
+**TUH tasks.** Register at [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) (free) to get rsync
+access, then download the versions used in the paper and arrange them as below (`NEDC=nedc-tuh-eeg@www.isip.piconepress.com:data/tuh_eeg`):
 
-```
-<tuh>/tuab/eval/{normal,abnormal}/01_tcp_ar/*.edf
-<tuh>/tuev/eval/<subject>/*.edf + .rec
-<tuh>/tuar/*.edf + .csv              (all recordings of edf/01_tcp_ar in one folder)
-<tuh>/tusl/<subject>/<session>/01_tcp_ar/*.edf + .tse
+```bash
+rsync -a $NEDC/tuh_eeg_abnormal/v3.0.1/edf/eval/ tuh/tuab/eval/         # TUAB v3.0.1, eval split (276 recordings)
+rsync -a $NEDC/tuh_eeg_events/v2.0.1/edf/eval/   tuh/tuev/eval/         # TUEV v2.0.1, eval split (159 recordings)
+rsync -a $NEDC/tuh_eeg_slowing/v2.0.1/edf/       tuh/tusl/              # TUSL v2.0.1 (112 recordings)
+rsync -a $NEDC/tuh_eeg_artifact/v3.0.1/edf/      tuar_v3.0.1/           # TUAR v3.0.1 (310 recordings)
+mkdir -p tuh/tuar && cp tuar_v3.0.1/*/*.edf tuar_v3.0.1/*/*.csv tuh/tuar/   # all three montage folders, flat
+rsync -a $NEDC/tuh_eeg_seizure/v2.0.6/edf/       tusz/                  # TUSZ v2.0.6 (train, dev and eval)
 ```
 
 then
 
 ```bash
-python -m evaluation.data.tuh --raw <tuh> --out cache
-python -m evaluation.data.tusz --raw <tusz v2.0.6>/edf --out cache/tusz.npz
+python -m evaluation.data.tuh --raw tuh --out cache
+python -m evaluation.data.tusz --raw tusz --out cache/tusz.npz
 ```
 
 The 19 referential 10-20 channels are taken, resampled (250 Hz; TUSL 256 Hz), high-passed at 0.5 Hz and z-scored
