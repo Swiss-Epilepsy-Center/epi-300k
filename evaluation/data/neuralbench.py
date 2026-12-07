@@ -1,8 +1,8 @@
 """Sixteen NeuralBench-EEG v1.0 tasks -> standardized benchmark cache (one npz per task).
-Verbatim from archive/code/nb_extract.py. Requires the NeuralBench environment (neuralset / neuralbench /
-neuralfetch, https://github.com/facebookresearch/neuroai) with the studies downloaded to its DATA_DIR.
+Verbatim from archive/code/nb_extract.py (plus --download). Requires neuralbench, neuralset and neuralfetch 0.2.2,
+the versions the paper's cache was built with (later versions change some studies' recordings).
 
-  python -m evaluation.data.neuralbench --task parkinsons --out <cache dir>/parkinsons.npz
+  python -m evaluation.data.neuralbench --task parkinsons --download --out <cache dir>/parkinsons.npz
 The paper's 16 tasks: cvep dementia depression lrp mental_arith mental_imagery mental_workload mmn
 motor_exec n170 n2pc n400 p3 parkinsons schizophrenia ssvep (defaults: --cap 5000 --freq 250).
 """
@@ -53,12 +53,22 @@ def get_coords(ch_names, montage="standard_1005"):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--task", required=True)
     ap.add_argument("--cap", type=int, default=5000); ap.add_argument("--freq", type=float, default=250.0); ap.add_argument("--max-rec", type=int, default=0); ap.add_argument("--max-seg", type=int, default=8000); ap.add_argument("--dur", type=float, default=0.0, help="override TASKS dur (length sweep)"); ap.add_argument("--out", required=True)
+    ap.add_argument("--download", action="store_true", help="download the study first (neuralfetch)")
     a = ap.parse_args(); t = dict(TASKS[a.task])
     if a.dur > 0:                                            # length-sweep override
         t["dur"] = a.dur
         if t.get("stride"): t["stride"] = a.dur              # continuous: keep non-overlapping
     print(f"[extract] {a.task} study={t['study']} DATA_DIR={cm.DATA_DIR}", flush=True)
-    st = ns.Study(name=t["study"], path=cm.DATA_DIR); ev = st.run()
+    st = ns.Study(name=t["study"], path=cm.DATA_DIR)
+    if a.download:
+        import os, shutil
+        st.download()
+        tmp, dl = os.path.join(cm.DATA_DIR, t["study"], "temp"), os.path.join(cm.DATA_DIR, t["study"], "download")
+        if os.path.isdir(tmp):                               # neuralfetch 0.2.2 can leave finished files in temp/
+            os.makedirs(dl, exist_ok=True)
+            for f in os.listdir(tmp): shutil.move(os.path.join(tmp, f), os.path.join(dl, f))
+            os.rmdir(tmp)
+    ev = st.run()
     if a.max_rec and "subject" in ev.columns:
         subs = ev["subject"].dropna().unique()
         keep = set(np.random.default_rng(0).choice(subs, min(a.max_rec, len(subs)), replace=False))

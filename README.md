@@ -71,14 +71,15 @@ scripts.
 | tusl | slowing vs background | 10 s | TUH EEG Slowing Corpus | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
 | tusz | seizure vs background | 12 s | TUH EEG Seizure Corpus v2.0.6 | [NEDC](https://isip.piconepress.com/projects/nedc/html/tuh_eeg/) |
 
-**NeuralBench tasks.** Install NeuralBench and its fetchers (`pip install neuralbench`, plus `neuralfetch` from
-[facebookresearch/neuroai](https://github.com/facebookresearch/neuroai)); the studies download themselves into its
-`DATA_DIR` on first use. Then, for each task:
+**NeuralBench tasks.** Use a separate environment with the NeuralBench versions the paper's cache was built with
+(later versions change the recordings of some studies):
 
 ```bash
-python -m evaluation.data.neuralbench --task parkinsons --out cache/parkinsons.npz
+pip install "neuralbench==0.2.2" "neuralset==0.2.2" "neuralfetch==0.2.2"
+python -m evaluation.data.neuralbench --task parkinsons --download --out cache/parkinsons.npz   # once per task
 ```
 
+Studies are downloaded into NeuralBench's `DATA_DIR` (set in `~/.neuralbench/config.json` or `NEURALBENCH_CONFIG`).
 Signals are band-passed 0.1-75 Hz, notch-filtered at 50 and 60 Hz, resampled to 250 Hz, robust-scaled and clipped
 at 20 by NeuralBench's `EegExtractor`; windows, labels and subjects follow the task table in
 `evaluation/data/neuralbench.py`, capped at 5,000 windows per task (seed 42).
