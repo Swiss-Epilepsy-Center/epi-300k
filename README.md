@@ -132,6 +132,7 @@ python -m evaluation.benchmark --model ci --weights epi-250k --cache cache --out
 python -m evaluation.benchmark --model ci --weights epi-300k --cache cache --out runs/mt_epi300k_s1.json
 for m in reve biot eegpt labram cbramod; do python -m evaluation.benchmark --model $m --cache cache --out runs/mt_$m.json; done
 SC=runs python -m evaluation.tables             # Table 2 from your runs (missing models shown as --)
+python -m evaluation.verify runs/mt_epi250k_s1.json   # task-by-task comparison with the paper's results/mt_epi250k_s1.json
 ```
 
 For every task this fits a frozen probe on the full electrode set, repeats it with 16, 8, 4, 2 and 1 randomly
