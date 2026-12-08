@@ -3,7 +3,7 @@
 
 Unchanged from the evaluation code behind the paper, with three changes: weights are downloaded from the Hugging Face Hub at the
 exact revisions used (identical sha256 to the files we ran); EPI models load through epi_eeg
-(embeddings verified equal to the training class to <1e-6); fine-tuning hooks and experimental
+(embeddings verified equal to the original model class to <1e-6); fine-tuning hooks and experimental
 readouts not used in the paper are removed.
 """
 import os, sys, re, copy, types as _types

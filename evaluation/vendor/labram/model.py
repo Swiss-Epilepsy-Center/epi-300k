@@ -1,5 +1,5 @@
-# Vendored unmodified from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
-# baseline/labram/model.py, itself adapted from https://github.com/935963004/LaBraM (MIT). See evaluation/vendor/NOTICE.
+# Vendored from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
+# baseline/labram/model.py (fine-tuning helpers removed), itself adapted from https://github.com/935963004/LaBraM (MIT). See evaluation/vendor/NOTICE.
 # --------------------------------------------------------
 # Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI
 # By Wei-Bang Jiang
@@ -402,20 +402,6 @@ class NeuralTransformer(nn.Module):
         elif isinstance(m, nn.LayerNorm):
             nn.init.constant_(m.bias, 0)
             nn.init.constant_(m.weight, 1.0)
-
-    def get_num_layers(self):
-        return len(self.blocks)
-
-    @torch.jit.ignore
-    def no_weight_decay(self):
-        return {'pos_embed', 'cls_token', 'time_embed'}
-
-    def get_classifier(self):
-        return self.head
-
-    def reset_classifier(self, num_classes, global_pool=''):
-        self.num_classes = num_classes
-        self.head = nn.Linear(self.embed_dim, num_classes) if num_classes > 0 else nn.Identity()
 
     def forward_features(self, x, input_chans=None, return_patch_tokens=False, return_all_tokens=False, **kwargs):
         batch_size, n, a, t = x.shape

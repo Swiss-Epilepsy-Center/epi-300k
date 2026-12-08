@@ -1,27 +1,12 @@
 # Vendored from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
 # baseline/eegpt/model.py, itself adapted from https://github.com/BINE022/EEGPT (Apache-2.0). See evaluation/vendor/NOTICE.
-# Only change: seed_torch inlined from baseline/utils/common.py.
+# Demo code (__main__) removed.
 import math
 from logging import getLogger
 
 import torch
 import torch.nn as nn
 from torch import Tensor
-
-import os, random
-import numpy as np
-
-
-def seed_torch(seed=1029):
-    random.seed(seed)
-    os.environ['PYTHONHASHSEED'] = str(seed)  # Disable hash randomization for reproducibility
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed) # if you are using multi-GPU.
-    torch.backends.cudnn.benchmark = False
-    torch.backends.cudnn.deterministic = True
-
 
 logger = getLogger('baseline')
 
@@ -461,40 +446,3 @@ class EEGTransformer(nn.Module):
         x = x.reshape((B, N, self.embed_num, -1))
 
         return x
-
-
-if __name__ == "__main__":
-    # m = PatchNormEmbed((3, 100), 10, 2)
-    # print(m(1000 * torch.randn((1, 3, 100))))
-    # exit()
-    VIT_EMBED_DIMS = {
-        'vit_little': 32 * 3,
-        'vit_tiny': 192,
-        'vit_small': 384,
-        'vit_base': 768,
-        'vit_large': 1024,
-        'vit_huge': 1280,
-        'vit_giant': 1408,
-    }
-
-    seed_torch(7)
-    model = EEGTransformer(
-        img_size=[2, 12],
-        patch_size=2,
-        embed_dim=4,
-        depth=2,
-        num_heads=1,
-        mlp_ratio=4.0,
-        drop_rate=0.0,
-        attn_drop_rate=0.0,
-        drop_path_rate=0.0,
-        init_std=0.02,
-        qkv_bias=True,
-        norm_layer=nn.LayerNorm
-    )
-
-    x = torch.rand(1, 2, 12)
-    out = model(x, mask_x=torch.tensor([[4, 5], [0, 1], [2, 3]]))
-    # out = model(x, mask_t=torch.tensor([0,1,4,5]))
-    print(out.shape)
-    # exit()

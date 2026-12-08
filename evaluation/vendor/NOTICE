@@ -1,6 +1,6 @@
 Third-party model code in this directory (used only to run the comparator models of the benchmark).
 
-All four files are copied from EEG-FM-Bench, https://github.com/xw1216/EEG-FM-Bench (commit a9b56600ae0c362d52652f4f53731726985580e7),
+All four files are copied from EEG-FM-Bench (keeping only the encoders: classifier, pretraining and demo code removed), https://github.com/xw1216/EEG-FM-Bench (commit a9b56600ae0c362d52652f4f53731726985580e7),
 licensed under the Apache License 2.0 (full text: LICENSE-APACHE-2.0 at the repository root).
 EEG-FM-Bench adapted them from the original model repositories, whose licences follow.
 

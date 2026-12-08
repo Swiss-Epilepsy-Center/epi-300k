@@ -161,7 +161,6 @@ directly; runs of the released checkpoints (run 1) can be compared against them 
 Third-party model code used for the comparators is in `evaluation/vendor/` with its licences in
 `evaluation/vendor/NOTICE`; the Hiera backbone in `epi_eeg/hiera.py` is adapted from
 [facebookresearch/hiera](https://github.com/facebookresearch/hiera) (Apache License 2.0, `LICENSE-APACHE-2.0`).
-The optimized training kernels are released as [hiera-optim](https://pypi.org/project/hiera-optim/).
 
 ## Citation
 

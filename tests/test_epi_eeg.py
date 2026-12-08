@@ -1,4 +1,4 @@
-"""Golden test: embeddings must match the reference values computed with the original training code.
+"""Golden test: embeddings must match the reference values computed with the original model code.
 Inputs are 30 s windows from the Siena Scalp EEG Database (PhysioNet, CC BY 4.0), record PN00-1.
 Weights come from the Hub, or from local folders via EPI_EEG_WEIGHTS=<dir containing EPI-250K/ and EPI-300K/>.
 """

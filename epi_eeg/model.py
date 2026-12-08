@@ -58,7 +58,6 @@ class EPIEncoder(nn.Module):
         enc = Hiera(in_chans=1, input_size=(self.padded_T,), patch_kernel=(patch_len,), patch_stride=(patch_len,),
                     patch_padding=(0,), embed_dim=dim, num_heads=heads, stages=stages, q_pool=q_pool, q_stride=(2,),
                     mask_unit_size=(mu_size,), mask_unit_attn=(True, True, False, False))
-        del enc.norm, enc.head                                             # classification head unused
         self.final_dim = enc.blocks[-1].dim_out
         enc.final_norm = nn.LayerNorm(self.final_dim, eps=1e-6)
         self.target_encoder = enc

@@ -1,5 +1,5 @@
-# Vendored unmodified from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
-# baseline/cbramod/model.py, itself adapted from https://github.com/wjq-learning/CBraMod (MIT). See evaluation/vendor/NOTICE.
+# Vendored from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
+# baseline/cbramod/model.py (demo code removed), itself adapted from https://github.com/wjq-learning/CBraMod (MIT). See evaluation/vendor/NOTICE.
 import copy
 from typing import Optional, Union, Callable
 
@@ -314,16 +314,3 @@ class CBraMod(nn.Module):
         out = self.proj_out(feats)
 
         return out
-
-
-if __name__ == '__main__':
-    encoder_layer = TransformerEncoderLayer(
-        d_model=256, n_head=4, dim_ffn=1024, batch_first=True, norm_first=True,
-        activation=F.gelu
-    )
-    encoder = TransformerEncoder(encoder_layer, num_layers=2, enable_nested_tensor=False)
-    encoder = encoder.cuda()
-
-    a = torch.randn((4, 19, 30, 256)).cuda()
-    b = encoder(a)
-    print(a.shape, b.shape)

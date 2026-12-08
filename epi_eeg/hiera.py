@@ -6,8 +6,9 @@
 # --------------------------------------------------------
 #
 # Source: https://github.com/facebookresearch/hiera (Apache License 2.0).
-# Modified by the Swiss Epilepsy Center, 2026: 1-D input, eval-only replacements for timm DropPath/Mlp,
-# masked-autoencoder decoder and random masking removed (inference only).
+# Modified by the Swiss Epilepsy Center, 2026: inference only. 1-D input; timm Mlp replaced by an equivalent
+# module; decoder, random masking, classification head, dropout/stochastic depth, weight initialization and
+# gradient checkpointing removed.
 """Hiera encoder (eval subset). Parameter names match the released checkpoints."""
 import math
 from functools import partial
@@ -15,19 +16,14 @@ from typing import List, Tuple, Callable, Optional, Union, Type, Dict
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.utils.checkpoint import checkpoint as torch_checkpoint
 
-# --- shims for deps we drop (eval-only) ---
-class DropPath(nn.Module):                       # identity at eval (no stochastic depth)
-    def __init__(self, drop_prob: float = 0.0): super().__init__(); self.drop_prob = drop_prob
-    def forward(self, x): return x
 class Mlp(nn.Module):                            # timm.layers.Mlp (fc1/act/fc2), matches saved param names
-    def __init__(self, in_features, hidden_features=None, out_features=None, act_layer=nn.GELU, drop=0.0):
+    def __init__(self, in_features, hidden_features=None, out_features=None, act_layer=nn.GELU):
         super().__init__()
         out_features = out_features or in_features; hidden_features = hidden_features or in_features
         self.fc1 = nn.Linear(in_features, hidden_features); self.act = act_layer()
-        self.fc2 = nn.Linear(hidden_features, out_features); self.drop = nn.Dropout(drop)
-    def forward(self, x): return self.drop(self.fc2(self.drop(self.act(self.fc1(x)))))
+        self.fc2 = nn.Linear(hidden_features, out_features)
+    def forward(self, x): return self.fc2(self.act(self.fc1(x)))
 
 
 def conv_nd(n: int) -> Type[nn.Module]:
@@ -334,7 +330,6 @@ class HieraBlock(nn.Module):
         dim_out: int,
         heads: int,
         mlp_ratio: float = 4.0,
-        drop_path: float = 0.0,
         norm_layer: nn.Module = nn.LayerNorm,
         act_layer: nn.Module = nn.GELU,
         q_stride: int = 1,
@@ -354,7 +349,6 @@ class HieraBlock(nn.Module):
         self.norm2 = norm_layer(dim_out)
         self.mlp = Mlp(dim_out, int(dim_out * mlp_ratio), act_layer=act_layer)
 
-        self.drop_path = DropPath(drop_path) if drop_path > 0 else nn.Identity()
         if dim != dim_out:
             self.proj = nn.Linear(dim, dim_out)
 
@@ -363,32 +357,10 @@ class HieraBlock(nn.Module):
         x_norm = self.norm1(x)
         if self.dim != self.dim_out:
             x = do_pool(self.proj(x_norm), stride=self.attn.q_stride)
-        x = x + self.drop_path(self.attn(x_norm))
+        x = x + self.attn(x_norm)
 
         # MLP
-        x = x + self.drop_path(self.mlp(self.norm2(x)))
-        return x
-
-
-class Head(nn.Module):
-    def __init__(
-        self,
-        dim: int,
-        num_classes: int,
-        dropout_rate: float = 0.0,
-        act_func: Callable[[torch.Tensor], torch.Tensor] = lambda x: x.softmax(dim=-1),
-    ):
-        super().__init__()
-        self.dropout = nn.Dropout(dropout_rate) if dropout_rate > 0 else nn.Identity()
-        self.projection = nn.Linear(dim, num_classes)
-        # act_fun for eval and testing only
-        self.act_func = act_func
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.dropout(x)
-        x = self.projection(x)
-        if not self.training:
-            x = self.act_func(x)
+        x = x + self.mlp(self.norm2(x))
         return x
 
 
@@ -430,7 +402,6 @@ class Hiera(nn.Module):
         in_chans: int = 3,
         embed_dim: int = 96,  # initial embed dim
         num_heads: int = 1,  # initial number of heads
-        num_classes: int = 1000,
         stages: Tuple[int, ...] = (2, 3, 16, 3),
         q_pool: int = 3,  # number of q_pool stages
         q_stride: Tuple[int, ...] = (2, 2),
@@ -443,10 +414,7 @@ class Hiera(nn.Module):
         patch_stride: Tuple[int, ...] = (4, 4),
         patch_padding: Tuple[int, ...] = (3, 3),
         mlp_ratio: float = 4.0,
-        drop_path_rate: float = 0.0,
         norm_layer: Union[str, nn.Module] = "LayerNorm",
-        head_dropout: float = 0.0,
-        head_init_scale: float = 0.001,
         sep_pos_embed: bool = False,
     ):
         super().__init__()
@@ -502,8 +470,6 @@ class Hiera(nn.Module):
         )
         # q_pool locations
         q_pool_blocks = [x + 1 for x in self.stage_ends[:q_pool]]
-        # stochastic depth decay rule
-        dpr = [x.item() for x in torch.linspace(0, drop_path_rate, depth)]
 
         # Transformer blocks
         cur_stage = 0
@@ -528,7 +494,6 @@ class Hiera(nn.Module):
                 dim_out=dim_out,
                 heads=num_heads,
                 mlp_ratio=mlp_ratio,
-                drop_path=dpr[i],
                 norm_layer=norm_layer,
                 q_stride=(flat_q_stride if i in q_pool_blocks else 1),
                 window_size=flat_mu_size,
@@ -537,40 +502,6 @@ class Hiera(nn.Module):
 
             embed_dim = dim_out
             self.blocks.append(block)
-
-        self.norm = norm_layer(embed_dim)
-        self.head = Head(embed_dim, num_classes, dropout_rate=head_dropout)
-
-        # Initialize everything
-        if sep_pos_embed:
-            nn.init.trunc_normal_(self.pos_embed_spatial, std=0.02)
-            nn.init.trunc_normal_(self.pos_embed_temporal, std=0.02)
-        else:
-            nn.init.trunc_normal_(self.pos_embed, std=0.02)
-        self.apply(partial(self._init_weights))
-        self.head.projection.weight.data.mul_(head_init_scale)
-        self.head.projection.bias.data.mul_(head_init_scale)
-
-        self._grad_checkpointing = False
-
-    def enable_gradient_checkpointing(self, enable: bool = True):
-        self._grad_checkpointing = enable
-
-    def _init_weights(self, m, init_bias=0.02):
-        if isinstance(m, (nn.Linear, nn.Conv1d, nn.Conv2d, nn.Conv3d)):
-            nn.init.trunc_normal_(m.weight, std=0.02)
-            if isinstance(m, nn.Linear) and m.bias is not None:
-                nn.init.constant_(m.bias, init_bias)
-        elif isinstance(m, nn.LayerNorm):
-            nn.init.constant_(m.bias, init_bias)
-            nn.init.constant_(m.weight, 1.0)
-
-    @torch.jit.ignore
-    def no_weight_decay(self):
-        if self.sep_pos_embed:
-            return ["pos_embed_spatial", "pos_embed_temporal"]
-        else:
-            return ["pos_embed"]
 
     def get_pos_embed(self) -> torch.Tensor:
         if self.sep_pos_embed:
@@ -594,9 +525,6 @@ class Hiera(nn.Module):
         mask should be a boolean tensor of shape [B, #MUt*#MUy*#MUx] where #MU are the number of mask units in that dim.
         Note: 1 in mask is *keep*, 0 is *remove*; mask.sum(dim=-1) should be the same across the batch.
         """
-        # Slowfast training passes in a list
-        if isinstance(x, list):
-            x = x[0]
         intermediates = []
 
         x = self.patch_embed(
@@ -617,18 +545,10 @@ class Hiera(nn.Module):
             )
 
         for i, blk in enumerate(self.blocks):
-            if self._grad_checkpointing and self.training:
-                x = torch_checkpoint(blk, x, use_reentrant=False)
-            else:
-                x = blk(x)
+            x = blk(x)
 
             if return_intermediates and i in self.stage_ends:
                 intermediates.append(self.reroll(x, i, mask=mask))
-
-        if mask is None:
-            x = x.mean(dim=1)
-            x = self.norm(x)
-            x = self.head(x)
 
         # x may not always be in spatial order here.
         # e.g. if q_pool = 2, mask_unit_size = (8, 8), and

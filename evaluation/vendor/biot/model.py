@@ -1,5 +1,5 @@
-# Vendored unmodified from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
-# baseline/biot/model.py, itself adapted from https://github.com/ycq091044/BIOT (MIT). See evaluation/vendor/NOTICE.
+# Vendored from EEG-FM-Bench (https://github.com/xw1216/EEG-FM-Bench, Apache-2.0, commit a9b56600ae),
+# baseline/biot/model.py (encoder only: classifier, pretraining and demo code removed), itself adapted from https://github.com/ycq091044/BIOT (MIT). See evaluation/vendor/NOTICE.
 import math
 
 import torch
@@ -21,19 +21,6 @@ class PatchFrequencyEmbedding(nn.Module):
         x = x.permute(0, 2, 1)
         x = self.projection(x)
         return x
-
-
-class ClassificationHead(nn.Sequential):
-    def __init__(self, emb_size, n_classes):
-        super().__init__()
-        self.clshead = nn.Sequential(
-            nn.ELU(),
-            nn.Linear(emb_size, n_classes),
-        )
-
-    def forward(self, x):
-        out = self.clshead(x)
-        return out
 
 
 class PositionalEncoding(nn.Module):
@@ -147,67 +134,3 @@ class BIOTEncoder(nn.Module):
 
 
 # supervised classifier module
-class BIOTClassifier(nn.Module):
-    def __init__(self, emb_size=256, heads=8, depth=4, n_classes=6, **kwargs):
-        super().__init__()
-        self.biot = BIOTEncoder(emb_size=emb_size, heads=heads, depth=depth, **kwargs)
-        self.classifier = ClassificationHead(emb_size, n_classes)
-
-    def forward(self, x):
-        x = self.biot(x)
-        x = self.classifier(x)
-        return x
-
-
-# unsupervised pre-train module
-class UnsupervisedPretrain(nn.Module):
-    def __init__(self, emb_size=256, heads=8, depth=4, n_channels=18, **kwargs):
-        super(UnsupervisedPretrain, self).__init__()
-        self.biot = BIOTEncoder(emb_size, heads, depth, n_channels, **kwargs)
-        self.prediction = nn.Sequential(
-            nn.Linear(256, 256),
-            nn.GELU(),
-            nn.Linear(256, 256),
-        )
-
-    def forward(self, x, n_channel_offset=0):
-        emb = self.biot(x, n_channel_offset, perturb=True)
-        emb = self.prediction(emb)
-        pred_emb = self.biot(x, n_channel_offset)
-        return emb, pred_emb
-
-
-# supervised pre-train module
-class SupervisedPretrain(nn.Module):
-    def __init__(self, emb_size=256, heads=8, depth=4, **kwargs):
-        super().__init__()
-        self.biot = BIOTEncoder(emb_size=emb_size, heads=heads, depth=depth)
-        self.classifier_chb_mit = ClassificationHead(emb_size, 1)
-        self.classifier_iiic_seizure = ClassificationHead(emb_size, 6)
-        self.classifier_tuab = ClassificationHead(emb_size, 1)
-        self.classifier_tuev = ClassificationHead(emb_size, 6)
-
-    def forward(self, x, task="chb-mit"):
-        x = self.biot(x)
-        if task == "chb-mit":
-            x = self.classifier_chb_mit(x)
-        elif task == "iiic-seizure":
-            x = self.classifier_iiic_seizure(x)
-        elif task == "tuab":
-            x = self.classifier_tuab(x)
-        elif task == "tuev":
-            x = self.classifier_tuev(x)
-        else:
-            raise NotImplementedError
-        return x
-
-
-if __name__ == "__main__":
-    x = torch.randn(16, 2, 2000)
-    model = BIOTClassifier(n_fft=200, hop_length=200, depth=4, heads=8)
-    out = model(x)
-    print(out.shape)
-
-    model = UnsupervisedPretrain(n_fft=200, hop_length=200, depth=4, heads=8)
-    out1, out2 = model(x)
-    print(out1.shape, out2.shape)
