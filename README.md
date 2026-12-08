@@ -88,6 +88,11 @@ yourself and run that task without `--download`:
 hf download jalauer/Singh2021 --repo-type dataset --local-dir <DATA_DIR>/Singh2021Timing/download
 python -m evaluation.data.neuralbench --task parkinsons --out cache/parkinsons.npz
 ```
+
+`mental_workload` downloads 29 zip files of about 1.1 GB from [Zenodo 7413650](https://zenodo.org/records/7413650), and
+Zenodo often drops the connection. If `--download` keeps failing, fetch them with a resuming client
+(`curl -C - --retry 20`) and unzip each `sub-XX.zip` into `<DATA_DIR>/Hinss2023Open/download/sub-XX/` (without the
+top-level folder) and the small files next to them; the task then runs as usual.
 Signals are band-passed 0.1-75 Hz, notch-filtered at 50 and 60 Hz, resampled to 250 Hz, robust-scaled and clipped
 at 20 by NeuralBench's `EegExtractor`; windows, labels and subjects follow the task table in
 `evaluation/data/neuralbench.py`, capped at 5,000 windows per task (seed 42).
